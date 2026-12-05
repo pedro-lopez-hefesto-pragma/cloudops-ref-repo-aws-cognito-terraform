@@ -54,6 +54,12 @@ variable "user_pools" {
         scope_description = string
       })), {})
     })), {})
+    user_groups = optional(map(object({
+      name        = string                 # Nombre del grupo (único dentro del pool)
+      description = optional(string, null) # Descripción del grupo
+      precedence  = optional(number, null) # Precedencia (entero >= 0); menor valor = mayor prioridad
+      role_arn    = optional(string, null) # ARN de un rol IAM existente asociado al grupo (el módulo no crea roles)
+    })), {})                               # Valor por defecto: mapa vacío (no se crean grupos). Funciona también con existing_user_pool_id
     admin_create_user_config = optional(object({
       allow_admin_create_user_only = optional(bool, false) # true: solo administradores pueden crear usuarios (deshabilita auto-registro)
     }), null)
@@ -107,5 +113,23 @@ variable "user_pools" {
       if p.existing_user_pool_id == null ? false : !can(regex("^[\\w-]+_[0-9a-zA-Z]+$", p.existing_user_pool_id))
     ]) == 0
     error_message = "existing_user_pool_id debe tener el formato de un ID de User Pool de Cognito (por ejemplo, us-east-1_AbCdEf123)."
+  }
+
+  validation {
+    condition = length(flatten([
+      for pool_key, pool in var.user_pools : [
+        for group_key, group in pool.user_groups : "${pool_key}/${group_key}"
+        if group.precedence == null ? false : (group.precedence < 0 || floor(group.precedence) != group.precedence)
+      ]
+    ])) == 0
+    error_message = "user_groups[*].precedence debe ser un entero mayor o igual a 0."
+  }
+
+  validation {
+    condition = length([
+      for pool_key, pool in var.user_pools : pool_key
+      if length(distinct([for group in values(pool.user_groups) : group.name])) != length(pool.user_groups)
+    ]) == 0
+    error_message = "Los nombres (name) de user_groups deben ser únicos dentro de cada User Pool."
   }
 }

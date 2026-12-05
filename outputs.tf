@@ -33,3 +33,8 @@ output "user_pool_arns" {
   description = "ARNs de los Cognito User Pools creados por el módulo (las entradas con existing_user_pool_id no aparecen)"
   value       = { for k, pool in aws_cognito_user_pool.pool : k => pool.arn }
 }
+
+output "user_group_ids" {
+  description = "IDs de los grupos de usuarios creados (si existen)"
+  value       = { for k, group in aws_cognito_user_group.group : k => group.id }
+}

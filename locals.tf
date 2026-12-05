@@ -67,4 +67,19 @@ locals {
   ])
 
   resource_servers_map = { for rs in local.user_pool_resource_servers : rs.id => rs }
+
+  user_pool_groups = flatten([
+    for pool_key, pool in var.user_pools : [
+      for group_key, group in pool.user_groups : {
+        id           = "${pool_key}_${group_key}"
+        user_pool_id = local.user_pool_ids[pool_key]
+        name         = group.name
+        description  = group.description
+        precedence   = group.precedence
+        role_arn     = group.role_arn
+      }
+    ]
+  ])
+
+  user_groups_map = { for group in local.user_pool_groups : group.id => group }
 }

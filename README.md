@@ -14,6 +14,7 @@ Este módulo de Terraform permite la creación de múltiples **Cognito User Pool
 - **Clientes Asociados:** Define múltiples clientes para cada pool, configurando flujos OAuth, scopes, URLs de callback y logout.
 - **Public Clients:** Soporte nativo para clientes públicos (SPA, mobile) con defaults seguros: `prevent_user_existence_errors`, `enable_token_revocation` y `auth_session_validity`.
 - **Proveedores Federados Opcionales:** Habilita la autenticación a través de proveedores externos (por ejemplo, Google y Facebook) de forma opcional.
+- **Grupos de usuarios:** Crea grupos (`aws_cognito_user_group`) opcionales en cada pool (también en pools existentes), con descripción, precedencia y rol IAM existente.
 - **Resource Servers:** Configura servidores de recursos con scopes personalizados para proteger APIs.
 - **Lambda Triggers:** Configura funciones Lambda para personalizar el flujo de autenticación (pre-registro, post-confirmación, migración de usuarios, etc.).
 - **Pre Token Generation V2/V3:** Soporte para personalización de access tokens mediante `pre_token_generation_config` con versiones V2_0 y V3_0 (requiere plan Essentials o Plus).
@@ -30,7 +31,9 @@ El módulo cuenta con la siguiente estructura:
 cloudops-ref-repo-aws-cognito-terraform/
 ├── tests/
 │   ├── compat.tftest.hcl
-│   └── existing_user_pool.tftest.hcl
+│   ├── existing_user_pool.tftest.hcl
+│   ├── groups_compat.tftest.hcl
+│   └── user_groups.tftest.hcl
 └── sample/
     ├── main.tf
     ├── outputs.tf
@@ -193,6 +196,7 @@ module "cognito" {
 | [aws_cognito_user_pool_domain.domain](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/cognito_user_pool_domain) | resource |
 | [aws_cognito_identity_provider.identity](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/cognito_identity_provider) | resource |
 | [aws_cognito_resource_server.resource_server](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/cognito_resource_server) | resource |
+| [aws_cognito_user_group.group](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/cognito_user_group) | resource |
 
 ## 📌 Variables
 
@@ -268,6 +272,12 @@ object({
       scope_description = string             // Descripción del scope.
     })), {})
   })), {})
+  user_groups = optional(map(object({        // (Opcional) Grupos de usuarios del pool.
+    name        = string,                    // Nombre del grupo (único dentro del pool).
+    description = optional(string, null),    // Descripción del grupo.
+    precedence  = optional(number, null),    // Precedencia (entero >= 0); menor valor = mayor prioridad.
+    role_arn    = optional(string, null)     // ARN de un rol IAM existente asociado al grupo (el módulo no crea roles).
+  })), {})  // Valor por defecto: mapa vacío (no se crean grupos).
   admin_create_user_config = optional(object({     // (Opcional) Configuración de creación de usuarios.
     allow_admin_create_user_only = optional(bool, false) // true: solo administradores pueden crear usuarios (deshabilita auto-registro).
   }), null)  // Valor por defecto: null (se usa el default de AWS, auto-registro permitido).
@@ -332,6 +342,29 @@ user_pools = {
 - El módulo no valida que el pool exista ni que no tenga ya un cliente o proveedor con el mismo nombre.
 - El output `user_pool_ids` incluye el ID recibido; `user_pool_arns` y `user_pool_domains` solo incluyen pools creados por el módulo.
 
+### 🔹 Grupos de usuarios (`user_groups`)
+
+```hcl
+user_pools = {
+  my-pool = {
+    # ... configuración del pool (o existing_user_pool_id) ...
+    user_groups = {
+      admins = {
+        name        = "admins"
+        description = "Administradores"
+        precedence  = 1
+        role_arn    = "arn:aws:iam::123456789012:role/demo-admins" # rol existente; el módulo no crea roles
+      }
+      readers = { name = "readers" }
+    }
+  }
+}
+```
+
+- Las claves de `for_each` son `<pool>_<grupo>`, igual que en clientes, identity providers y resource servers. Si dos combinaciones producen la misma clave (por ejemplo, pool `a_b` + grupo `c` y pool `a` + grupo `b_c`), Terraform falla con "Duplicate object key".
+- Se validan `precedence` (entero >= 0) y que los `name` sean únicos dentro de cada pool.
+- Funciona también con `existing_user_pool_id`: los grupos se crean en el pool existente.
+
 ### 🔹 Lambda Triggers disponibles
 
 | Trigger | Descripción | Caso de uso |
@@ -389,3 +422,4 @@ user_pools = {
 | user_pool_client_secrets | Secrets de los clientes creados para cada User Pool. | **Sí** |
 | identity_provider_ids    | IDs de los proveedores federados creados (si se han definido en la configuración del pool). | No |
 | resource_server_ids      | IDs de los Resource Servers creados para cada User Pool. | No |
+| user_group_ids           | IDs de los grupos de usuarios creados (si se han definido en la configuración del pool). | No |

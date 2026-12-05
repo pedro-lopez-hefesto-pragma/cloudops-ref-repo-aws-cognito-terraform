@@ -121,3 +121,14 @@ resource "aws_cognito_resource_server" "resource_server" {
     }
   }
 }
+
+resource "aws_cognito_user_group" "group" {
+  provider = aws.project
+  for_each = local.user_groups_map
+
+  name         = each.value.name
+  user_pool_id = each.value.user_pool_id
+  description  = each.value.description
+  precedence   = each.value.precedence
+  role_arn     = each.value.role_arn
+}
