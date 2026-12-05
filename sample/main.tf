@@ -78,7 +78,7 @@ module "cognito" {
       # Opcionales (los defaults no cambian nada)
       # deletion_protection = "ACTIVE" # default "INACTIVE"
       # user_pool_add_ons = {
-      #   advanced_security_mode = "AUDIT" # OFF | AUDIT | ENFORCED
+      #   advanced_security_mode = "AUDIT" # OFF | AUDIT | ENFORCED (AUDIT/ENFORCED requieren plan PLUS del pool)
       # }
       clients = {
         clientC = {

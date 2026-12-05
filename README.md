@@ -232,8 +232,8 @@ object({
     require_uppercase = bool                  // Se requiere al menos una letra mayúscula.
   })
   deletion_protection = optional(string, "INACTIVE") // (Opcional) "ACTIVE" impide eliminar el pool (hay que desactivarlo antes de un destroy). Default: "INACTIVE".
-  domain          = string                   // Prefijo para el dominio del pool (por ejemplo, "pool1-miapp" se convierte en pool1-miapp.auth.<region>.amazoncognito.com).
-  certificate_arn = optional(string, null)   // (Opcional) ARN del certificado ACM para dominios personalizados. Omitir o null para usar el dominio predeterminado.
+  domain              = string               // Prefijo para el dominio del pool (por ejemplo, "pool1-miapp" se convierte en pool1-miapp.auth.<region>.amazoncognito.com).
+  certificate_arn     = optional(string, null) // (Opcional) ARN del certificado ACM para dominios personalizados. Omitir o null para usar el dominio predeterminado.
   clients = map(object({                      // Configuración de los clientes (app clients) asociados al pool.
     name                         = string,    // Nombre del cliente.
     generate_secret              = bool,      // Indica si se debe generar un secret. false para public clients (SPA/mobile).
@@ -279,7 +279,7 @@ object({
     attributes_require_verification_before_update = list(string) // "email" y/o "phone_number"; deben estar en auto_verified_attributes.
   }), null)  // Valor por defecto: null (no se configura).
   user_pool_add_ons = optional(object({      // (Opcional) Seguridad avanzada (threat protection). Si es null no se crea el bloque.
-    advanced_security_mode = string          // "OFF", "AUDIT" o "ENFORCED".
+    advanced_security_mode = string          // "OFF", "AUDIT" o "ENFORCED". AUDIT/ENFORCED requieren el plan (tier) PLUS del user pool; ver nota.
   }), null)  // Valor por defecto: null (no se configura).
   lambda_config = optional(object({          // (Opcional) Lambda triggers para personalizar el flujo de autenticación.
     pre_sign_up                    = optional(string, null) // ARN de Lambda ejecutada antes del registro.
@@ -348,6 +348,7 @@ user_pools = {
 
 **Notas:**
 - Los clients (`aws_cognito_user_pool_client`) dependen de los resource servers del módulo, por lo que un client puede referenciar en `allowed_oauth_scopes` scopes de un resource server definido en el mismo módulo (p. ej. `"my-api/read"`) sin errores de orden de creación.
+- **`user_pool_add_ons` con `AUDIT`/`ENFORCED` requiere el plan (feature plan) PLUS del user pool.** Este módulo todavía no expone `user_pool_tier` porque ese argumento de `aws_cognito_user_pool` existe a partir del provider AWS `>= 5.83.0` y el piso declarado es `>= 5.32.0`. Hasta subir el piso del provider, el plan PLUS debe estar activo en el pool (p. ej. configurado fuera de Terraform) o AWS rechazará el modo; `OFF` no tiene este requisito.
 - `deletion_protection` y `user_pool_add_ons` son opcionales; con sus valores por defecto (`"INACTIVE"` y `null`) el plan no cambia.
 
 ### 📤 Outputs

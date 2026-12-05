@@ -61,7 +61,7 @@ variable "user_pools" {
       attributes_require_verification_before_update = list(string) # Atributos a verificar antes de actualizar: "email" y/o "phone_number"
     }), null)
     user_pool_add_ons = optional(object({
-      advanced_security_mode = string # "OFF", "AUDIT" o "ENFORCED" (seguridad avanzada / threat protection)
+      advanced_security_mode = string # "OFF", "AUDIT" o "ENFORCED" (threat protection). AUDIT/ENFORCED requieren plan PLUS del pool (user_pool_tier, provider >= 5.83.0; no expuesto por el piso actual >= 5.32.0)
     }), null)                         # Valor por defecto: null (no se crea el bloque user_pool_add_ons)
     lambda_config = optional(object({
       pre_sign_up                    = optional(string, null) # ARN de Lambda para pre-registro
