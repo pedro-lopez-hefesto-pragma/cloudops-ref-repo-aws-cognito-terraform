@@ -43,16 +43,22 @@ locals {
         provider_name     = idp.provider_name
         provider_type     = idp.provider_type
         attribute_mapping = idp.attribute_mapping
+        idp_identifiers   = idp.idp_identifiers
         provider_details = {
           client_id        = idp.client_id
           client_secret    = idp.client_secret
           authorize_scopes = idp.authorize_scopes
         }
+        provider_details_custom = idp.provider_details
       }
     ]
   ])
 
-  identity_providers_map = { for idp in local.user_pool_identity_providers : idp.id => idp }
+  # Identity providers con provider_details estructurado (client_id, client_secret, authorize_scopes)
+  identity_providers_map = { for idp in local.user_pool_identity_providers : idp.id => idp if !can(keys(idp.provider_details_custom)) }
+
+  # Identity providers con provider_details libre (OIDC, SAML, etc.)
+  identity_providers_custom_map = { for idp in local.user_pool_identity_providers : idp.id => idp if can(keys(idp.provider_details_custom)) }
 
   user_pool_resource_servers = flatten([
     for pool_key, pool in var.user_pools : [

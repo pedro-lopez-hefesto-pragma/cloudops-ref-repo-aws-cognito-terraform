@@ -21,7 +21,10 @@ output "user_pool_client_secrets" {
 
 output "identity_provider_ids" {
   description = "IDs de los proveedores federados creados (si existen)"
-  value       = { for k, idp in aws_cognito_identity_provider.identity : k => idp.id }
+  value = merge(
+    { for k, idp in aws_cognito_identity_provider.identity : k => idp.id },
+    { for k, idp in aws_cognito_identity_provider.identity_custom : k => idp.id },
+  )
 }
 
 output "resource_server_ids" {

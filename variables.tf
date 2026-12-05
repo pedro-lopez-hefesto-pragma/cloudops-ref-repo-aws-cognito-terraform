@@ -39,13 +39,15 @@ variable "user_pools" {
       }), {})
     }))
     federated_identity_providers = optional(map(object({
-      provider_type     = string # "Google", "Facebook", etc.
-      provider_name     = string # Nombre que se usará en Cognito (por ejemplo, "Google")
-      client_id         = string
-      client_secret     = string
-      authorize_scopes  = string # Ejemplo: "email profile"
-      attribute_mapping = map(string)
-    })), {}) # Valor por defecto: mapa vacío
+      provider_type     = string                       # "Google", "Facebook", "OIDC", "SAML", etc.
+      provider_name     = string                       # Nombre que se usará en Cognito (por ejemplo, "Google")
+      client_id         = optional(string, null)       # Obligatorio si no se define provider_details
+      client_secret     = optional(string, null)       # Obligatorio si no se define provider_details
+      authorize_scopes  = optional(string, null)       # Ejemplo: "email profile". Obligatorio si no se define provider_details
+      attribute_mapping = optional(map(string), null)  # Mapeo de atributos entre el proveedor y Cognito
+      provider_details  = optional(map(string), null)  # Si se define, se usa tal cual (OIDC, SAML, etc.); no se combina con client_id, client_secret ni authorize_scopes
+      idp_identifiers   = optional(list(string), null) # Identificadores del proveedor (por ejemplo, dominios de email para SAML)
+    })), {})                                           # Valor por defecto: mapa vacío
     resource_servers = optional(map(object({
       identifier = string
       name       = string
@@ -131,5 +133,29 @@ variable "user_pools" {
       if length(distinct([for group in values(pool.user_groups) : group.name])) != length(pool.user_groups)
     ]) == 0
     error_message = "Los nombres (name) de user_groups deben ser únicos dentro de cada User Pool."
+  }
+
+  validation {
+    condition = length(flatten([
+      for pool_key, pool in var.user_pools : [
+        for idp_key, idp in pool.federated_identity_providers : "${pool_key}/${idp_key}"
+        if !can(keys(idp.provider_details)) ? (
+          try(nonsensitive(idp.client_id), idp.client_id) == null || try(nonsensitive(idp.client_secret), idp.client_secret) == null || try(nonsensitive(idp.authorize_scopes), idp.authorize_scopes) == null
+          ) : (
+          try(nonsensitive(idp.client_id), idp.client_id) != null || try(nonsensitive(idp.client_secret), idp.client_secret) != null || try(nonsensitive(idp.authorize_scopes), idp.authorize_scopes) != null
+        )
+      ]
+    ])) == 0
+    error_message = "Cada federated_identity_providers debe definir provider_details, o bien client_id, client_secret y authorize_scopes; no se pueden combinar (los campos estructurados se descartarían en silencio)."
+  }
+
+  validation {
+    condition = length(flatten([
+      for pool_key, pool in var.user_pools : [
+        for idp_key, idp in pool.federated_identity_providers : "${pool_key}/${idp_key}"
+        if !can(keys(idp.provider_details)) ? false : length(idp.provider_details) == 0
+      ]
+    ])) == 0
+    error_message = "provider_details no puede ser un mapa vacío."
   }
 }
