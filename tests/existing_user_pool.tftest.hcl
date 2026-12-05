@@ -325,7 +325,7 @@ run "rechaza_id_con_formato_invalido" {
   expect_failures = [var.user_pools]
 }
 
-run "rechaza_pool_nuevo_sin_alias_attributes" {
+run "acepta_pool_nuevo_sin_alias_attributes" {
   command = plan
 
   providers = {
@@ -350,10 +350,13 @@ run "rechaza_pool_nuevo_sin_alias_attributes" {
     }
   }
 
-  expect_failures = [var.user_pools]
+  assert {
+    condition     = toset(keys(aws_cognito_user_pool.pool)) == toset(["own"])
+    error_message = "alias_attributes y auto_verified_attributes son opcionales (en upstream/main también planifican con null)"
+  }
 }
 
-run "rechaza_pool_nuevo_sin_auto_verified_attributes" {
+run "acepta_pool_nuevo_sin_auto_verified_attributes" {
   command = plan
 
   providers = {
@@ -378,7 +381,10 @@ run "rechaza_pool_nuevo_sin_auto_verified_attributes" {
     }
   }
 
-  expect_failures = [var.user_pools]
+  assert {
+    condition     = toset(keys(aws_cognito_user_pool.pool)) == toset(["own"])
+    error_message = "alias_attributes y auto_verified_attributes son opcionales (en upstream/main también planifican con null)"
+  }
 }
 
 run "rechaza_pool_nuevo_sin_password_policy" {

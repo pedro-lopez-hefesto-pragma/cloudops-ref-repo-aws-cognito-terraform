@@ -198,3 +198,36 @@ run "sin_pools_no_crea_nada" {
     error_message = "Con user_pools vacío no se crea nada y user_pool_ids es un mapa vacío"
   }
 }
+
+# En v1.1.0 alias_attributes y auto_verified_attributes aceptan null explícito (el provider los trata como opcionales).
+run "alias_y_auto_verified_null_como_en_v1_1_0" {
+  command = apply
+
+  providers = {
+    aws.project = aws
+  }
+
+  variables {
+    user_pools = {
+      nulls = {
+        name                     = "acme-demo-dev-nulls"
+        alias_attributes         = null
+        auto_verified_attributes = null
+        password_policy = {
+          minimum_length    = 8
+          require_lowercase = true
+          require_numbers   = true
+          require_symbols   = true
+          require_uppercase = true
+        }
+        domain  = "acme-demo-dev-nulls"
+        clients = {}
+      }
+    }
+  }
+
+  assert {
+    condition     = toset(keys(aws_cognito_user_pool.pool)) == toset(["nulls"]) && aws_cognito_user_pool.pool["nulls"].name == "acme-demo-dev-nulls"
+    error_message = "Un pool con alias_attributes y auto_verified_attributes en null se crea igual que en v1.1.0"
+  }
+}

@@ -219,8 +219,8 @@ Contiene la configuración para cada Cognito User Pool. Cada entrada del mapa de
 object({
   existing_user_pool_id    = optional(string, null) // (Opcional) ID de un User Pool que ya existe. Si se define, el módulo no crea el pool ni el dominio (ver "Usar un User Pool existente").
   name                     = optional(string, null)       // Nombre del Cognito User Pool. Obligatorio si no se define existing_user_pool_id.
-  alias_attributes         = optional(list(string), null) // Lista de atributos alias permitidos (ejemplo: ["email"]). Obligatorio si no se define existing_user_pool_id.
-  auto_verified_attributes = optional(list(string), null) // Lista de atributos a verificar automáticamente (ejemplo: ["email"] o ["email", "phone_number"]). Obligatorio si no se define existing_user_pool_id.
+  alias_attributes         = optional(list(string), null) // Lista de atributos alias permitidos (ejemplo: ["email"]). Opcional; con existing_user_pool_id no se admite.
+  auto_verified_attributes = optional(list(string), null) // Lista de atributos a verificar automáticamente (ejemplo: ["email"] o ["email", "phone_number"]). Opcional; con existing_user_pool_id no se admite.
   password_policy = optional(object({         // Configuración de la política de contraseñas. Obligatorio si no se define existing_user_pool_id.
     minimum_length    = number,               // Número mínimo de caracteres.
     require_lowercase = bool,                 // Se requiere al menos una letra minúscula.
@@ -327,8 +327,8 @@ user_pools = {
 ```
 
 - Las claves de `for_each` no cambian (`<pool>_<cliente>`, etc.) ni dependen de que el pool lo cree el módulo.
-- Una entrada con `existing_user_pool_id` **no admite** `name`, `alias_attributes`, `auto_verified_attributes`, `password_policy`, `domain`, `certificate_arn`, `admin_create_user_config`, `user_attribute_update_settings`, `lambda_config` ni `pre_token_generation_config`: describen un pool que el módulo no gestiona y se descartarían en silencio, así que la validación los rechaza. Una entrada sin `existing_user_pool_id` sigue exigiendo `name`, `alias_attributes`, `auto_verified_attributes`, `password_policy` y `domain`, como antes.
-- `existing_user_pool_id` puede ser una referencia a un valor que se conoce recién en el apply; Terraform solo necesita saber si es `null`.
+- Una entrada con `existing_user_pool_id` **no admite** `name`, `alias_attributes`, `auto_verified_attributes`, `password_policy`, `domain`, `certificate_arn`, `admin_create_user_config`, `user_attribute_update_settings`, `lambda_config` ni `pre_token_generation_config`: describen un pool que el módulo no gestiona y se descartarían en silencio, así que la validación los rechaza. Una entrada sin `existing_user_pool_id` exige `name`, `password_policy` y `domain` (el provider ya exigía `name` y `domain`, y `password_policy` se usaba sin valor por defecto); `alias_attributes` y `auto_verified_attributes` siguen siendo opcionales.
+- `existing_user_pool_id` debe conocerse en el plan (literal, variable o data source). Si es un atributo de un recurso creado en el mismo apply, el plan falla con `Invalid for_each argument`.
 - El módulo no valida que el pool exista ni que no tenga ya un cliente o proveedor con el mismo nombre.
 - El output `user_pool_ids` incluye el ID recibido; `user_pool_arns` y `user_pool_domains` solo incluyen pools creados por el módulo.
 

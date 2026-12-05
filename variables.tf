@@ -5,8 +5,8 @@ variable "user_pools" {
   type = map(object({
     existing_user_pool_id    = optional(string, null)       # ID de un User Pool que ya existe (no lo gestiona este módulo). Si se define, no se crean el pool ni el dominio y los clientes, resource servers e identity providers de esta entrada se crean sobre ese pool
     name                     = optional(string, null)       # Obligatorio si no se define existing_user_pool_id
-    alias_attributes         = optional(list(string), null) # Obligatorio si no se define existing_user_pool_id
-    auto_verified_attributes = optional(list(string), null) # Obligatorio si no se define existing_user_pool_id
+    alias_attributes         = optional(list(string), null) # Opcional; con existing_user_pool_id no se admite
+    auto_verified_attributes = optional(list(string), null) # Opcional; con existing_user_pool_id no se admite
     password_policy = optional(object({                     # Obligatorio si no se define existing_user_pool_id
       minimum_length    = number
       require_lowercase = bool
@@ -83,10 +83,10 @@ variable "user_pools" {
     condition = length([
       for k, p in var.user_pools : k
       if p.existing_user_pool_id == null ? (
-        p.name == null || p.alias_attributes == null || p.auto_verified_attributes == null || p.password_policy == null || p.domain == null
+        p.name == null || p.password_policy == null || p.domain == null
       ) : false
     ]) == 0
-    error_message = "Cada entrada de user_pools sin existing_user_pool_id debe definir name, alias_attributes, auto_verified_attributes, password_policy y domain."
+    error_message = "Cada entrada de user_pools sin existing_user_pool_id debe definir name, password_policy y domain."
   }
 
   validation {
