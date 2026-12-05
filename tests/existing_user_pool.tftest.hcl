@@ -324,3 +324,201 @@ run "rechaza_id_con_formato_invalido" {
 
   expect_failures = [var.user_pools]
 }
+
+run "rechaza_pool_nuevo_sin_alias_attributes" {
+  command = plan
+
+  providers = {
+    aws.project = aws
+  }
+
+  variables {
+    user_pools = {
+      own = {
+        name                     = "acme-demo-dev-own"
+        auto_verified_attributes = ["email"]
+        password_policy = {
+          minimum_length    = 8
+          require_lowercase = true
+          require_numbers   = true
+          require_symbols   = true
+          require_uppercase = true
+        }
+        domain  = "acme-demo-dev-own"
+        clients = {}
+      }
+    }
+  }
+
+  expect_failures = [var.user_pools]
+}
+
+run "rechaza_pool_nuevo_sin_auto_verified_attributes" {
+  command = plan
+
+  providers = {
+    aws.project = aws
+  }
+
+  variables {
+    user_pools = {
+      own = {
+        name             = "acme-demo-dev-own"
+        alias_attributes = ["email"]
+        password_policy = {
+          minimum_length    = 8
+          require_lowercase = true
+          require_numbers   = true
+          require_symbols   = true
+          require_uppercase = true
+        }
+        domain  = "acme-demo-dev-own"
+        clients = {}
+      }
+    }
+  }
+
+  expect_failures = [var.user_pools]
+}
+
+run "rechaza_pool_nuevo_sin_password_policy" {
+  command = plan
+
+  providers = {
+    aws.project = aws
+  }
+
+  variables {
+    user_pools = {
+      own = {
+        name                     = "acme-demo-dev-own"
+        alias_attributes         = ["email"]
+        auto_verified_attributes = ["email"]
+        domain                   = "acme-demo-dev-own"
+        clients                  = {}
+      }
+    }
+  }
+
+  expect_failures = [var.user_pools]
+}
+
+run "rechaza_certificate_arn_con_pool_existente" {
+  command = plan
+
+  providers = {
+    aws.project = aws
+  }
+
+  variables {
+    user_pools = {
+      ext = {
+        existing_user_pool_id = "us-east-1_ExtPool01"
+        certificate_arn       = "arn:aws:acm:us-east-1:123456789012:certificate/11111111-2222-3333-4444-555555555555"
+        clients               = {}
+      }
+    }
+  }
+
+  expect_failures = [var.user_pools]
+}
+
+run "rechaza_admin_create_user_config_con_pool_existente" {
+  command = plan
+
+  providers = {
+    aws.project = aws
+  }
+
+  variables {
+    user_pools = {
+      ext = {
+        existing_user_pool_id    = "us-east-1_ExtPool01"
+        admin_create_user_config = { allow_admin_create_user_only = true }
+        clients                  = {}
+      }
+    }
+  }
+
+  expect_failures = [var.user_pools]
+}
+
+run "rechaza_user_attribute_update_settings_con_pool_existente" {
+  command = plan
+
+  providers = {
+    aws.project = aws
+  }
+
+  variables {
+    user_pools = {
+      ext = {
+        existing_user_pool_id          = "us-east-1_ExtPool01"
+        user_attribute_update_settings = { attributes_require_verification_before_update = ["email"] }
+        clients                        = {}
+      }
+    }
+  }
+
+  expect_failures = [var.user_pools]
+}
+
+run "rechaza_pre_token_generation_config_con_pool_existente" {
+  command = plan
+
+  providers = {
+    aws.project = aws
+  }
+
+  variables {
+    user_pools = {
+      ext = {
+        existing_user_pool_id       = "us-east-1_ExtPool01"
+        pre_token_generation_config = { lambda_arn = "arn:aws:lambda:us-east-1:123456789012:function:x", lambda_version = "V2_0" }
+        clients                     = {}
+      }
+    }
+  }
+
+  expect_failures = [var.user_pools]
+}
+
+run "rechaza_alias_attributes_con_pool_existente" {
+  command = plan
+
+  providers = {
+    aws.project = aws
+  }
+
+  variables {
+    user_pools = {
+      ext = {
+        existing_user_pool_id = "us-east-1_ExtPool01"
+        alias_attributes      = ["email"]
+        clients               = {}
+      }
+    }
+  }
+
+  expect_failures = [var.user_pools]
+}
+
+run "rechaza_auto_verified_attributes_con_pool_existente" {
+  command = plan
+
+  providers = {
+    aws.project = aws
+  }
+
+  variables {
+    user_pools = {
+      ext = {
+        existing_user_pool_id    = "us-east-1_ExtPool01"
+        auto_verified_attributes = ["email"]
+        clients                  = {}
+      }
+    }
+  }
+
+  expect_failures = [var.user_pools]
+}
